@@ -1,57 +1,57 @@
 package com.kayan.hotel_corinthians_backend.security.service
 
-import com.kayan.hotel_corinthians_backend.state.HotelState
+import com.kayan.hotel_corinthians_backend.dto.ReservationRequest
+import com.kayan.hotel_corinthians_backend.model.Reservation
+import com.kayan.hotel_corinthians_backend.model.ReservationStatus
+import com.kayan.hotel_corinthians_backend.repository.ReservationRepository
+import com.kayan.hotel_corinthians_backend.repository.RoomRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import com.kayan.hotel_corinthians_backend.repository.ReservationRepository
-import com.kayan.hotel_corinthians_backend.model.Reservation
-import com.kayan.hotel_corinthians_backend.dto.ReservationRequest
-
-// AJUSTE: Verifique se estas classes estão em 'security.service' ou apenas 'service'
-import com.kayan.hotel_corinthians_backend.security.service.DynamicPricingEngine
-import com.kayan.hotel_corinthians_backend.security.service.SmartRoomIoTService
+import org.springframework.web.server.ResponseStatusException
+import org.springframework.http.HttpStatus
 
 @Service
 class ReservationService(
     private val repository: ReservationRepository,
-    private val pricingEngine: DynamicPricingEngine,
+    private val rooms: RoomRepository,
+    private val pricing: PricingService,
     private val ioTService: SmartRoomIoTService
 ) {
-
     @Transactional
     fun createReservation(request: ReservationRequest): Reservation {
+        require(request.checkOut.isAfter(request.checkIn)) { "Check-out deve ser posterior ao check-in." }
+        require(request.currency == "BRL") { "A tarifa do quarto é em BRL." }
+        val room = rooms.findForUpdate(request.roomId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Quarto não encontrado.")
+        if (!room.available) throw ResponseStatusException(HttpStatus.CONFLICT, "Quarto indisponível.")
+        if (repository.countOverlapping(request.roomId, request.checkIn, request.checkOut) > 0)
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Quarto já reservado para este período.")
+        val totalRooms = rooms.countByAvailableTrue()
+        val occupied = repository.countOccupiedRooms(request.checkIn, request.checkOut)
+        val occupancy = if (totalRooms == 0L) 0.0 else occupied.toDouble() / totalRooms
+        val price = pricing.calculateTotal(room, occupancy, request.isNearEvent, request.checkIn, request.checkOut)
+        return repository.save(Reservation(
+            roomId = request.roomId, guestName = request.guestName, guestEmail = request.guestEmail,
+            checkIn = request.checkIn, checkOut = request.checkOut, finalPrice = price
+        ))
+    }
 
-        val isOccupied = repository.existsOverlapping(
-            request.roomId, request.checkIn, request.checkOut
-        )
-        if (isOccupied) throw IllegalStateException("Quarto já reservado para este período.")
-
-        val totalRooms = 100.0
-        val occupiedRooms = repository.countTotalActiveReservations()
-        val occupancyRate = occupiedRooms / totalRooms
-
-        // AJUSTE CORRETO: Passando a variável diretamente, sem conversões!
-        val finalPrice = pricingEngine.calculate(
-            baseRate = request.baseRate,
-            occupancyRate = occupancyRate,
-            isEventProximity = request.isNearEvent
-        )
-
-        val reservation = Reservation(
-            roomId = request.roomId,
-            guestName = request.guestName,
-            guestEmail = request.guestEmail,
-            checkIn = request.checkIn,
-            checkOut = request.checkOut,
-            finalPrice = finalPrice,
-            currency = request.currency,
-            isActive = true
-        )
-
-        val savedReservation = repository.save(reservation)
-
-        ioTService.prepareRoom(savedReservation.roomId)
-
-        return savedReservation
+    @Transactional
+    fun changeStatus(id: Long, target: ReservationStatus): Reservation {
+        val reservation = repository.findById(id).orElseThrow {
+            ResponseStatusException(HttpStatus.NOT_FOUND, "Reserva não encontrada.")
+        }
+        rooms.findForUpdate(reservation.roomId)
+        val allowed = when (target) {
+            ReservationStatus.CANCELLED -> reservation.status == ReservationStatus.CONFIRMED
+            ReservationStatus.CHECKED_IN -> reservation.status == ReservationStatus.CONFIRMED
+            ReservationStatus.CHECKED_OUT -> reservation.status == ReservationStatus.CHECKED_IN
+            else -> false
+        }
+        if (!allowed) throw ResponseStatusException(HttpStatus.CONFLICT, "Transição de reserva inválida.")
+        reservation.status = target
+        reservation.isActive = target == ReservationStatus.CHECKED_IN
+        if (target == ReservationStatus.CHECKED_IN) ioTService.prepareRoom(reservation.roomId)
+        return repository.save(reservation)
     }
 }

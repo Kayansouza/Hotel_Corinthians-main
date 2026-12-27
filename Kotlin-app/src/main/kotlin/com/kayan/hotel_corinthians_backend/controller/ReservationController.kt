@@ -1,32 +1,37 @@
 package com.kayan.hotel_corinthians_backend.controller
 
 import com.kayan.hotel_corinthians_backend.dto.ReservationRequest
-import com.kayan.hotel_corinthians_backend.model.Reservation
+import com.kayan.hotel_corinthians_backend.model.ReservationStatus
+import com.kayan.hotel_corinthians_backend.repository.ReservationRepository
 import com.kayan.hotel_corinthians_backend.security.service.ReservationService
-import org.springframework.http.ResponseEntity
+import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.*
+import java.math.BigDecimal
+import java.time.LocalDateTime
+
+data class ReservationSummary(
+    val id: Long?, val roomId: Long, val guestName: String,
+    val checkIn: LocalDateTime, val checkOut: LocalDateTime,
+    val finalPrice: BigDecimal, val currency: String, val status: ReservationStatus
+)
 
 @RestController
 @RequestMapping("/reservations")
-class ReservationController(
-    private val service: ReservationService
-) {
-
-    // Rota que o Postman vai acessar para criar a reserva
-    @PostMapping("/book")
-    fun createReservation(@RequestBody request: ReservationRequest): ResponseEntity<Any> {
-        return try {
-            // A "mágica" acontece aqui (validação, preço dinâmico e IoT)
-            val reservation = service.createReservation(request)
-            ResponseEntity.ok(reservation)
-
-        } catch (e: IllegalStateException) {
-            // Se cair aqui, é porque o quarto já está ocupado (Double-booking evitado!)
-            ResponseEntity.badRequest().body(mapOf("erro" to e.message))
-
-        } catch (e: Exception) {
-            // Qualquer outro erro inesperado
-            ResponseEntity.internalServerError().body(mapOf("erro" to "Falha interna no servidor."))
-        }
+class ReservationController(private val service: ReservationService, private val repository: ReservationRepository) {
+    @GetMapping
+    fun list() = repository.findAll().map {
+        ReservationSummary(it.id, it.roomId, it.guestName, it.checkIn, it.checkOut, it.finalPrice, it.currency, it.status)
     }
+
+    @PostMapping("/book")
+    fun create(@Valid @RequestBody request: ReservationRequest) = service.createReservation(request)
+
+    @PostMapping("/{id}/cancel")
+    fun cancel(@PathVariable id: Long) = service.changeStatus(id, ReservationStatus.CANCELLED)
+
+    @PostMapping("/{id}/check-in")
+    fun checkIn(@PathVariable id: Long) = service.changeStatus(id, ReservationStatus.CHECKED_IN)
+
+    @PostMapping("/{id}/check-out")
+    fun checkOut(@PathVariable id: Long) = service.changeStatus(id, ReservationStatus.CHECKED_OUT)
 }

@@ -4,22 +4,16 @@ import jakarta.persistence.*
 import java.math.BigDecimal
 
 @Entity
-@Table(name = "rooms")
-data class Room(
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+@Table(name = "rooms", uniqueConstraints = [UniqueConstraint(columnNames = ["number"])])
+class Room(
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long? = null,
-
     @Column(nullable = false)
-    val number: String,
-
+    var number: String,
     @Column(nullable = false)
-    val type: String,
-
-    @Column(name = "base_rate", nullable = false)
-    val baseRate: BigDecimal,
-
+    var type: String,
+    @Column(name = "base_rate", nullable = false, precision = 10, scale = 2)
+    var baseRate: BigDecimal,
     @Column(nullable = false)
-    val available: Boolean = true
+    var available: Boolean = true
 )

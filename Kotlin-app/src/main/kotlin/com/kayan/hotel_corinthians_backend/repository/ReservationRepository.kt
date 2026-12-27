@@ -1,33 +1,24 @@
 package com.kayan.hotel_corinthians_backend.repository
 
 import com.kayan.hotel_corinthians_backend.model.Reservation
-import com.kayan.hotel_corinthians_backend.model.Client
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
-import org.springframework.stereotype.Repository
-import java.time.LocalDateTime // Alterado de LocalDate para LocalDateTime para atender ao ISO 8601
+import java.time.LocalDateTime
 
-@Repository
 interface ReservationRepository : JpaRepository<Reservation, Long> {
-
     fun findByGuestName(guestName: String): List<Reservation>
+    fun existsByRoomId(roomId: Long): Boolean
 
-    // Lógica de sobreposição (Requisito 3.2: Integridade de Dados)
     @Query("""
-        SELECT COUNT(r) > 0
-        FROM Reservation r
-        WHERE r.roomId = :roomId
-        AND r.isActive = true
-        AND r.checkIn < :checkOut
-        AND r.checkOut > :checkIn
+        select count(r) from Reservation r where r.roomId = :roomId
+        and r.isActive = true and r.checkIn < :checkOut and r.checkOut > :checkIn
     """)
-    fun existsOverlapping(
-        roomId: Long,
-        checkIn: LocalDateTime,
-        checkOut: LocalDateTime
-    ): Boolean
+    fun countOverlapping(roomId: Long, checkIn: LocalDateTime, checkOut: LocalDateTime): Long
 
-    // Necessário para o Motor de Preços Dinâmicos (DPE - Requisito 2.1)
-    @Query("SELECT COUNT(r) FROM Reservation r WHERE r.isActive = true")
-    fun countTotalActiveReservations(): Long
+    @Query("""
+        select count(distinct r.roomId) from Reservation r, Room room
+        where room.id = r.roomId and room.available = true and r.isActive = true
+        and r.checkIn < :checkOut and r.checkOut > :checkIn
+    """)
+    fun countOccupiedRooms(checkIn: LocalDateTime, checkOut: LocalDateTime): Long
 }

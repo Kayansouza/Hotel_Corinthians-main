@@ -1,486 +1,132 @@
-import { useState } from "react";
-import "./App.css";
+import { useEffect, useState } from 'react'
+import { bookReservation, changeReservation, deleteRoom, listReservations, listRooms, saveRoom } from './services/hotel'
+import { Crest, Icon } from './components/Icons'
+import { money } from './format'
+import BookingModal from './components/BookingModal'
+import Rooms from './components/Rooms'
+import ReservationList from './components/ReservationList'
+import hero from './assets/hotel-lobby.jpg'
+import classic from './assets/room-classic.jpg'
+import suite from './assets/room-suite.jpg'
+import './App.css'
 
-const guestsMock = [
-  {
-    id: 1,
-    name: "Carlos Henrique",
-    email: "carlos@email.com",
-    phone: "(11) 99999-9999",
-    city: "São Paulo",
-  },
-  {
-    id: 2,
-    name: "Mariana Souza",
-    email: "mariana@email.com",
-    phone: "(11) 98888-8888",
-    city: "Santos",
-  },
-  {
-    id: 3,
-    name: "João Pedro",
-    email: "joao@email.com",
-    phone: "(11) 97777-7777",
-    city: "Guarulhos",
-  },
-  {
-    id: 4,
-    name: "Ana Beatriz",
-    email: "ana@email.com",
-    phone: "(11) 96666-6666",
-    city: "Campinas",
-  },
-  {
-    id: 5,
-    name: "Rafael Lima",
-    email: "rafael@email.com",
-    phone: "(11) 95555-5555",
-    city: "Osasco",
-  },
-  {
-    id: 6,
-    name: "Fernanda Alves",
-    email: "fernanda@email.com",
-    phone: "(11) 94444-4444",
-    city: "São Bernardo",
-  },
-];
+const scenes = [
+  { image: hero, title: 'Interior do hotel', label: '01 / Interior' },
+  { image: classic, title: 'Acomodação contemporânea', label: '02 / Acomodação' },
+  { image: suite, title: 'Ambiente de suíte', label: '03 / Suíte' },
+]
+const showcases = [
+  { image: classic, title: 'Essencial', description: 'Conforto e praticidade para cada estadia.' },
+  { image: suite, title: 'Superior', description: 'Mais espaço para relaxar e descansar.' },
+  { image: hero, title: 'Suíte', description: 'Uma experiência de hospedagem especial.' },
+]
+const blankDates = { checkIn: '', checkOut: '' }
+const errorMessage = error => error.response?.data?.error || 'Não foi possível conectar à API. Tente novamente.'
 
-const roomsMock = [
-  {
-    id: 1,
-    number: 101,
-    type: "Simples",
-    capacity: "2 pessoas",
-    price: 180,
-    status: "Disponível",
-    statusClass: "available",
-  },
-  {
-    id: 2,
-    number: 204,
-    type: "Luxo",
-    capacity: "3 pessoas",
-    price: 320,
-    status: "Ocupado",
-    statusClass: "occupied",
-  },
-  {
-    id: 3,
-    number: 301,
-    type: "Suíte Premium",
-    capacity: "4 pessoas",
-    price: 520,
-    status: "Disponível",
-    statusClass: "available",
-  },
-  {
-    id: 4,
-    number: 118,
-    type: "Simples",
-    capacity: "2 pessoas",
-    price: 180,
-    status: "Manutenção",
-    statusClass: "maintenance",
-  },
-];
+export default function App() {
+  const [rooms, setRooms] = useState([])
+  const [reservations, setReservations] = useState([])
+  const [connected, setConnected] = useState(null)
+  const [slide, setSlide] = useState(0)
+  const [dates, setDates] = useState(blankDates)
+  const [booking, setBooking] = useState(null)
+  const [message, setMessage] = useState('')
+  const [menu, setMenu] = useState(false)
 
-function App() {
-  const [activeSection, setActiveSection] = useState("dashboard");
-
-  const [guestName, setGuestName] = useState("");
-  const [roomType, setRoomType] = useState("");
-  const [days, setDays] = useState("");
-  const [season, setSeason] = useState("normal");
-  const [reservation, setReservation] = useState(null);
-
-  const availableRooms = roomsMock.filter(
-    (room) => room.status === "Disponível"
-  ).length;
-
-  const occupiedRooms = roomsMock.filter(
-    (room) => room.status === "Ocupado"
-  ).length;
-
-  const revenueEstimated = 8450;
-
-  const roomPrices = {
-    simples: {
-      name: "Quarto Simples",
-      price: 180,
-    },
-    luxo: {
-      name: "Quarto Luxo",
-      price: 320,
-    },
-    suite: {
-      name: "Suíte Premium",
-      price: 520,
-    },
-  };
-
-  const seasonRates = {
-    normal: {
-      label: "Período normal",
-      rate: 0,
-    },
-    weekend: {
-      label: "Fim de semana",
-      rate: 0.15,
-    },
-    holiday: {
-      label: "Feriado",
-      rate: 0.25,
-    },
-  };
-
-  function formatCurrency(value) {
-    return value.toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
+  async function refresh() {
+    const [roomData, reservationData] = await Promise.all([listRooms(), listReservations()])
+    setRooms(roomData)
+    setReservations(reservationData)
+    setConnected(true)
   }
-
-  function handleReservationSubmit(event) {
-    event.preventDefault();
-
-    const selectedRoom = roomPrices[roomType];
-    const selectedSeason = seasonRates[season];
-    const selectedDays = Number(days);
-
-    if (!guestName || !selectedRoom || selectedDays <= 0) {
-      alert("Preencha todos os campos corretamente.");
-      return;
+  useEffect(() => {
+    let active = true
+    Promise.all([listRooms(), listReservations()]).then(([roomData, reservationData]) => {
+      if (active) { setRooms(roomData); setReservations(reservationData); setConnected(true) }
+    }).catch(() => { if (active) setConnected(false) })
+    return () => { active = false }
+  }, [])
+  async function run(operation) {
+    try {
+      await operation()
+      setMessage('Operação concluída.')
+      try { await refresh() } catch { setConnected(false) }
+      return true
+    } catch (error) {
+      setMessage(errorMessage(error))
+      return false
     }
-
-    const baseValue = selectedRoom.price * selectedDays;
-    const extraValue = baseValue * selectedSeason.rate;
-    const total = baseValue + extraValue;
-
-    setReservation({
-      guestName,
-      roomName: selectedRoom.name,
-      days: selectedDays,
-      season: selectedSeason.label,
-      baseValue,
-      extraValue,
-      total,
-    });
   }
+  const gallery = rooms.filter(room => room.available).map((room, index) => ({
+    image: [classic, suite, hero][index % 3], title: room.type, roomId: room.id,
+    description: 'Quarto ' + room.number + ' · ' + money(room.baseRate) + ' / diária',
+  }))
+  function openBooking(roomId = '') { setBooking({ roomId }); setMessage(''); setMenu(false) }
+  function nextSlide(direction) { setSlide(current => (current + direction + scenes.length) % scenes.length) }
+  function navigate() { setMenu(false) }
 
-  return (
-    <div className="app">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-icon">HC</div>
-          <div>
-            <h2>Hotel Corinthians</h2>
-            <p>Sistema Web</p>
-          </div>
+  return <>
+    <header className="site-header" id="inicio">
+      <a className="brand" href="#inicio" onClick={navigate}><Crest/><span><small>HOTEL</small><strong>CORINTHIANS</strong></span></a>
+      <button className="menu-toggle" aria-label="Abrir menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'}/></button>
+      <nav className={menu ? 'navigation open' : 'navigation'} aria-label="Navegação principal">
+        <a href="#inicio" onClick={navigate}>Início</a>
+        <a href="#acomodacoes" onClick={navigate}>Acomodações</a>
+        <a href="#reservas" onClick={navigate}>Reservas</a>
+      </nav>
+      <button className="header-cta" onClick={() => openBooking()}>Fazer reserva <Icon name="arrow" size={18}/></button>
+    </header>
+    <main>
+      <section className="hero" aria-label="Apresentação do hotel">
+        {scenes.map((scene, index) => <img key={scene.image} className={'hero-image ' + (slide === index ? 'current' : '')} src={scene.image} alt={slide === index ? scene.title : ''} aria-hidden={slide !== index}/>)}
+        <div className="hero-shade"/>
+        <div className="hero-content">
+          <div className="eyebrow light"><span className="line"/> HOSPITALIDADE CORINTHIANS</div>
+          <h1>Uma estadia<br/><em>à altura.</em></h1>
+          <p>Conforto, personalidade e uma experiência de hospedagem para lembrar.</p>
+          <a className="hero-link" href="#acomodacoes">Explorar acomodações <span><Icon name="arrow" size={18}/></span></a>
         </div>
-
-        <nav className="menu">
-          <button
-            className={activeSection === "dashboard" ? "active" : ""}
-            onClick={() => setActiveSection("dashboard")}
-          >
-            Dashboard
-          </button>
-
-          <button
-            className={activeSection === "guests" ? "active" : ""}
-            onClick={() => setActiveSection("guests")}
-          >
-            Hóspedes
-          </button>
-
-          <button
-            className={activeSection === "rooms" ? "active" : ""}
-            onClick={() => setActiveSection("rooms")}
-          >
-            Quartos
-          </button>
-
-          <button
-            className={activeSection === "reservation" ? "active" : ""}
-            onClick={() => setActiveSection("reservation")}
-          >
-            Reservas
-          </button>
-        </nav>
-
-        <div className="sidebar-footer">
-          <p>Projeto em React + Vite</p>
-          <span>Versão para apresentação</span>
+        <div className="slide-controls">
+          <span className="slide-count">0{slide + 1} <i/> 0{scenes.length}</span>
+          <button aria-label="Imagem anterior" onClick={() => nextSlide(-1)}><Icon name="left" size={18}/></button>
+          <button aria-label="Próxima imagem" onClick={() => nextSlide(1)}><Icon name="arrow" size={18}/></button>
         </div>
-      </aside>
-
-      <main className="content">
-        <section className="hero">
-          <div>
-            <span className="badge">Módulo funcional</span>
-            <h1>Gestão inteligente para hotelaria</h1>
-            <p>
-              Uma versão web inicial para controlar hóspedes, quartos e simular
-              reservas com regra de precificação automática.
-            </p>
-          </div>
-
-          <div className="hero-card">
-            <strong>{formatCurrency(revenueEstimated)}</strong>
-            <span>Receita estimada do mês</span>
-          </div>
-        </section>
-
-        {activeSection === "dashboard" && (
-          <section className="section">
-            <div className="stats-grid">
-              <article className="stat-card">
-                <p>Total de quartos</p>
-                <strong>{roomsMock.length}</strong>
-                <span>Unidades cadastradas</span>
-              </article>
-
-              <article className="stat-card">
-                <p>Disponíveis</p>
-                <strong>{availableRooms}</strong>
-                <span>Prontos para reserva</span>
-              </article>
-
-              <article className="stat-card">
-                <p>Ocupados</p>
-                <strong>{occupiedRooms}</strong>
-                <span>Reservas em andamento</span>
-              </article>
-
-              <article className="stat-card">
-                <p>Hóspedes</p>
-                <strong>{guestsMock.length}</strong>
-                <span>Clientes cadastrados</span>
-              </article>
-            </div>
-
-            <div className="dashboard-grid">
-              <article className="panel">
-                <div className="panel-header">
-                  <h2>Resumo operacional</h2>
-                  <span>Hoje</span>
-                </div>
-
-                <div className="timeline">
-                  <div>
-                    <strong>08:30</strong>
-                    <p>Check-in previsto para Mariana Souza</p>
-                  </div>
-
-                  <div>
-                    <strong>11:00</strong>
-                    <p>Quarto 118 enviado para manutenção</p>
-                  </div>
-
-                  <div>
-                    <strong>14:00</strong>
-                    <p>Suíte Premium disponível para reserva</p>
-                  </div>
-                </div>
-              </article>
-
-              <article className="panel">
-                <div className="panel-header">
-                  <h2>Próximas melhorias</h2>
-                  <span>Roadmap</span>
-                </div>
-
-                <ul className="roadmap">
-                  <li>Integração completa com API</li>
-                  <li>Cadastro de reservas no banco de dados</li>
-                  <li>Autenticação de usuários</li>
-                  <li>Validações e testes automatizados</li>
-                </ul>
-              </article>
-            </div>
-          </section>
-        )}
-
-        {activeSection === "guests" && (
-          <section className="section">
-            <div className="section-header">
-              <div>
-                <span className="badge">Dados mockados</span>
-                <h2>Hóspedes cadastrados</h2>
-                <p>
-                  Tela simulando o retorno de uma API para validar layout,
-                  experiência e fluxo de visualização dos clientes.
-                </p>
-              </div>
-            </div>
-
-            <div className="guests-grid">
-              {guestsMock.map((guest) => (
-                <article className="guest-card" key={guest.id}>
-                  <div className="guest-avatar">
-                    {guest.name.charAt(0).toUpperCase()}
-                  </div>
-
-                  <div>
-                    <h3>{guest.name}</h3>
-                    <p>{guest.email}</p>
-                    <span>{guest.phone}</span>
-                    <small>{guest.city}</small>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {activeSection === "rooms" && (
-          <section className="section">
-            <div className="section-header">
-              <div>
-                <span className="badge">Controle operacional</span>
-                <h2>Quartos do hotel</h2>
-                <p>
-                  Visualização rápida dos quartos, status, capacidade e valor da
-                  diária.
-                </p>
-              </div>
-            </div>
-
-            <div className="rooms-grid">
-              {roomsMock.map((room) => (
-                <article className="room-card" key={room.id}>
-                  <div className="room-top">
-                    <div>
-                      <h3>Quarto {room.number}</h3>
-                      <p>
-                        {room.type} • {room.capacity}
-                      </p>
-                    </div>
-
-                    <span className={room.statusClass}>{room.status}</span>
-                  </div>
-
-                  <div className="room-price">
-                    <p>Diária</p>
-                    <strong>{formatCurrency(room.price)}</strong>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {activeSection === "reservation" && (
-          <section className="section reservation-layout">
-            <article className="panel">
-              <div className="panel-header">
-                <div>
-                  <h2>Nova reserva</h2>
-                  <p>Simule uma reserva com cálculo automático.</p>
-                </div>
-              </div>
-
-              <form onSubmit={handleReservationSubmit} className="form">
-                <label>
-                  Nome do hóspede
-                  <input
-                    type="text"
-                    placeholder="Ex: Carlos Henrique"
-                    value={guestName}
-                    onChange={(event) => setGuestName(event.target.value)}
-                  />
-                </label>
-
-                <label>
-                  Tipo de quarto
-                  <select
-                    value={roomType}
-                    onChange={(event) => setRoomType(event.target.value)}
-                  >
-                    <option value="">Selecione</option>
-                    <option value="simples">Simples - R$ 180</option>
-                    <option value="luxo">Luxo - R$ 320</option>
-                    <option value="suite">Suíte Premium - R$ 520</option>
-                  </select>
-                </label>
-
-                <label>
-                  Quantidade de diárias
-                  <input
-                    type="number"
-                    min="1"
-                    placeholder="Ex: 3"
-                    value={days}
-                    onChange={(event) => setDays(event.target.value)}
-                  />
-                </label>
-
-                <label>
-                  Período
-                  <select
-                    value={season}
-                    onChange={(event) => setSeason(event.target.value)}
-                  >
-                    <option value="normal">Normal</option>
-                    <option value="weekend">Fim de semana +15%</option>
-                    <option value="holiday">Feriado +25%</option>
-                  </select>
-                </label>
-
-                <button type="submit">Calcular reserva</button>
-              </form>
-            </article>
-
-            <article className="panel result-panel">
-              <div className="panel-header">
-                <div>
-                  <h2>Resumo da reserva</h2>
-                  <p>Resultado da regra de precificação.</p>
-                </div>
-              </div>
-
-              <div className="result-box">
-                <p>Hóspede</p>
-                <strong>{reservation ? reservation.guestName : "---"}</strong>
-              </div>
-
-              <div className="result-box">
-                <p>Quarto</p>
-                <strong>{reservation ? reservation.roomName : "---"}</strong>
-              </div>
-
-              <div className="result-box">
-                <p>Período</p>
-                <strong>{reservation ? reservation.season : "---"}</strong>
-              </div>
-
-              <div className="result-box">
-                <p>Diárias</p>
-                <strong>
-                  {reservation ? `${reservation.days} diária(s)` : "---"}
-                </strong>
-              </div>
-
-              <div className="result-total">
-                <p>Valor final</p>
-                <strong>
-                  {reservation ? formatCurrency(reservation.total) : "R$ 0,00"}
-                </strong>
-              </div>
-
-              <div className="status-message">
-                <span></span>
-                {reservation
-                  ? "Reserva calculada com sucesso"
-                  : "Aguardando preenchimento"}
-              </div>
-            </article>
-          </section>
-        )}
-      </main>
-    </div>
-  );
+        <span className="hero-caption">{scenes[slide].label}</span>
+      </section>
+      <div className="planner-wrap">
+        <form className="planner" onSubmit={event => { event.preventDefault(); openBooking() }}>
+          <div className="planner-intro"><span className="planner-icon"><Icon name="calendar" size={23}/></span><span><small>PLANEJE SUA ESTADIA</small><strong>Datas da viagem</strong></span></div>
+          <label className="date-field"><span>Check-in</span><input type="date" aria-label="Data de check-in" value={dates.checkIn} onChange={e => setDates({ ...dates, checkIn: e.target.value, checkOut: dates.checkOut && dates.checkOut <= e.target.value ? '' : dates.checkOut })}/></label>
+          <label className="date-field"><span>Check-out</span><input type="date" aria-label="Data de check-out" min={dates.checkIn || undefined} value={dates.checkOut} onChange={e => setDates({ ...dates, checkOut: e.target.value })}/></label>
+          <button className="primary-button" type="submit">Planejar estadia <Icon name="arrow" size={19}/></button>
+        </form>
+      </div>
+      <section className="section accommodations" id="acomodacoes">
+        <div className="section-top"><div><div className="eyebrow"><span className="line"/> 01 / ACOMODAÇÕES</div><h2>Escolha seu <em>refúgio.</em></h2></div><p>Conheça as possibilidades de hospedagem e consulte os quartos para sua viagem.</p></div>
+        <div className="showcase-grid">{(gallery.length ? gallery : showcases).map((item, index) => <article className="showcase-card" key={item.roomId || item.title}>
+          <div className="card-image"><img src={item.image} alt={'Ambiente ilustrativo ' + item.title} loading="lazy"/><span className="image-index">0{index + 1}</span></div>
+          <div className="card-heading"><h3>{item.title}</h3><button aria-label={'Consultar quartos para ' + item.title} className="round-button" onClick={() => openBooking(item.roomId || '')}><Icon name="arrow"/></button></div>
+          <p>{item.description}</p>
+        </article>)}</div>
+        <p className="image-note">Imagens ilustrativas. Os quartos e valores são consultados na reserva.</p>
+      </section>
+      <section className="section reservations-section" id="reservas">
+        <div className="eyebrow"><span className="line"/> 02 / RESERVAS</div>
+        <div className="section-top compact"><h2>Suas <em>reservas.</em></h2><button className="primary-button" onClick={() => openBooking()}>Nova reserva <Icon name="arrow" size={18}/></button></div>
+        {connected === false && <p className="notice">API indisponível. Inicie o backend para consultar os dados.</p>}
+        <ReservationList reservations={reservations} rooms={rooms} onChange={(id, action) => run(() => changeReservation(id, action))}/>
+        <details className="management"><summary>Gerenciar quartos</summary>
+          <Rooms rooms={rooms} onSave={(room, id) => run(() => saveRoom(room, id))} onDelete={id => run(() => deleteRoom(id))}/>
+        </details>
+      </section>
+    </main>
+    <footer className="site-footer"><a className="brand" href="#inicio"><Crest/><span><small>HOTEL</small><strong>CORINTHIANS</strong></span></a><span>Hospitalidade Corinthians</span><a href="#inicio">Voltar ao início ↑</a></footer>
+    {message && <div className="toast" role="status"><span>{message}</span><button aria-label="Fechar mensagem" onClick={() => setMessage('')}><Icon name="close" size={17}/></button></div>}
+    {booking && <BookingModal rooms={rooms} initialRoom={booking.roomId} dates={dates} connected={connected}
+      onClose={() => setBooking(null)} onBook={async request => {
+        const ok = await run(() => bookReservation(request))
+        if (ok) setBooking(null)
+        return ok
+      }}/>}
+  </>
 }
-
-export default App;
