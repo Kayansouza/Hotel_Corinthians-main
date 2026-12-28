@@ -1,0 +1,20 @@
+name: hotel-corinthians
+services:
+  backend:
+    build:
+      context: ./Kotlin-app
+    environment:
+      SERVER_PORT: "8080"
+      SPRING_DATASOURCE_URL: "jdbc:h2:mem:hotel;DB_CLOSE_DELAY=-1"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "create-drop"
+      JAVA_TOOL_OPTIONS: "${HOTEL_JAVA_OPTIONS:-}"
+    ports:
+      - "127.0.0.1:${HOTEL_API_PORT:-18080}:8080"
+  frontend:
+    build:
+      context: ./Front-end
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${HOTEL_WEB_PORT:-18081}:80"
