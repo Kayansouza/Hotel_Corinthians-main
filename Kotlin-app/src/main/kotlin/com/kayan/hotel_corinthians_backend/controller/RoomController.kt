@@ -24,6 +24,11 @@ class RoomController(private val rooms: RoomRepository, private val reservations
     @GetMapping
     fun list() = rooms.findAll()
 
+    @GetMapping("/page")
+    fun listPage(@RequestParam(defaultValue = "0") page: Int,
+                 @RequestParam(defaultValue = "25") size: Int) =
+        rooms.findAll(pageRequest(page, size)).toResponse()
+
     @GetMapping("/{id}")
     fun get(@PathVariable id: Long) = rooms.findById(id).orElseThrow {
         ResponseStatusException(HttpStatus.NOT_FOUND, "Quarto não encontrado.")

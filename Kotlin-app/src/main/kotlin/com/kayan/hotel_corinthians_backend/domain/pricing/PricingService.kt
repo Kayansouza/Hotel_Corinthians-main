@@ -1,4 +1,4 @@
-package com.kayan.hotel_corinthians_backend.security.service
+package com.kayan.hotel_corinthians_backend.domain.pricing
 
 import com.kayan.hotel_corinthians_backend.model.Room
 import org.springframework.stereotype.Service

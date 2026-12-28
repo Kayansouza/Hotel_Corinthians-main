@@ -1,4 +1,4 @@
-package com.kayan.hotel_corinthians_backend.security.service
+package com.kayan.hotel_corinthians_backend.domain.pricing
 
 import org.springframework.stereotype.Component
 import java.math.BigDecimal

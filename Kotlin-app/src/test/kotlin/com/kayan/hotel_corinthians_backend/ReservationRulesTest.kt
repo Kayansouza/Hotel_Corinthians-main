@@ -6,6 +6,8 @@ import com.kayan.hotel_corinthians_backend.model.ReservationStatus
 import com.kayan.hotel_corinthians_backend.repository.RoomRepository
 import com.kayan.hotel_corinthians_backend.repository.ReservationRepository
 import com.kayan.hotel_corinthians_backend.security.service.*
+import com.kayan.hotel_corinthians_backend.domain.reservations.ReservationService
+import com.kayan.hotel_corinthians_backend.domain.pricing.*
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired

@@ -1,5 +1,7 @@
-package com.kayan.hotel_corinthians_backend.security.service
+package com.kayan.hotel_corinthians_backend.domain.reservations
 
+import com.kayan.hotel_corinthians_backend.domain.pricing.PricingService
+import com.kayan.hotel_corinthians_backend.security.service.SmartRoomIoTService
 import com.kayan.hotel_corinthians_backend.dto.ReservationRequest
 import com.kayan.hotel_corinthians_backend.model.Reservation
 import com.kayan.hotel_corinthians_backend.model.ReservationStatus
