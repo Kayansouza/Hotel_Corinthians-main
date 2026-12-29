@@ -23,7 +23,7 @@ Execução em 27/12/2026, código inicial `c948a6e`. Resultados brutos em `perfo
 
 Em uma disputa de 20 VUs pelo mesmo quarto e período, houve uma resposta HTTP 200 e 19 respostas HTTP 409. O teste conferiu uma única reserva confirmada para o quarto. As respostas 409 são resultados esperados nesse cenário.
 
-Essa execução cobre H2 em uma instância Spring. Ainda não demonstra a consistência no MySQL ou MongoDB, sob falhas ou entre réplicas da aplicação.
+Essa execução cobre H2 em uma instância Spring. A consistência no Oracle, sob falhas ou entre réplicas ainda precisa ser validada.
 
 ## Interpretação
 
@@ -57,7 +57,7 @@ O PID deve ser o processo Java que executa a aplicação. Os scripts de criaçã
 1. Repetir cada nível após aquecimento, com múltiplas rodadas.
 2. Separar o gerador de carga do backend e medir CPU e memória do sistema completo.
 3. Executar mistura representativa de leituras e escritas, com volumes de dados crescentes.
-4. Integrar à aplicação o [protocolo MongoDB validado em protótipo](mongo-concurrency.md) e repetir a disputa com múltiplas instâncias.
+4. Disponibilizar Oracle Database e repetir a disputa pela API com múltiplas instâncias.
 5. Medir scaling time e availability apenas após existir o ambiente Kubernetes.
 
 Metas de RPS, p95 e disponibilidade devem ser definidas após essas medições.

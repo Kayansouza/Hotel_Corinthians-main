@@ -1,51 +1,69 @@
-# 🏨 Hotel Corinthians
+# HOVARA PMS
 
-Sistema de gestão hoteleira moderno desenvolvido com **Kotlin + Spring Boot**, focado em organização backend, APIs REST, reservas, precificação dinâmica e futuras integrações com aplicações web e mobile.
+**HOVARA Hospitality Technology**
 
----
+*Technology behind every stay.*
 
-## 🚀 Sobre o Projeto
+A HOVARA PMS é uma plataforma de gestão hoteleira em desenvolvimento, com
+mercado inicial no Brasil e visão de expansão internacional. O projeto nasceu
+como Hotel Corinthians e evolui para um produto SaaS voltado a hotéis,
+pousadas e redes hoteleiras.
 
-O **Hotel Corinthians** nasceu com o objetivo de centralizar e modernizar a gestão de um sistema hoteleiro completo.
+## Produto
 
-O projeto está sendo desenvolvido pensando em uma arquitetura escalável capaz de gerenciar:
+O sistema reúne a consulta de acomodações, reservas, gestão de quartos e
+operações de check-in e check-out. A confirmação por e-mail depende de um
+provedor configurado. O modelo completo de múltiplos estabelecimentos permanece
+planejado.
 
-- hóspedes
-- quartos
-- reservas
-- hospedagens
-- pagamentos
-- avaliações
-- serviços internos
+## Tecnologias
 
-Além disso, o sistema foi estruturado visando futuras integrações com aplicações **web**, **mobile** e APIs externas.
+- Frontend React e Vite em `Front-end/`
+- Backend Kotlin, Java 21 e Spring Boot em `Kotlin-app/`
+- Persistência com Spring Data JPA
+- H2 em memória para desenvolvimento local e Oracle Database como destino planejado
+- Docker Compose para composição local
 
----
+## Executar localmente
 
-## 🧠 Arquitetura do Sistema
+Com Java 21, Node.js e as dependências do projeto disponíveis:
 
-O projeto utiliza uma arquitetura backend baseada em:
+```powershell
+cd Kotlin-app
+.\gradlew.bat bootRun
+```
 
-- Kotlin
-- Spring Boot
-- REST APIs
-- Spring Data JPA
-- Repository Pattern
-- DTOs
-- Services
-- Controllers
-- Segurança com JWT em estrutura inicial
+Em outro terminal, a partir da raiz do repositório:
 
-A organização atual segue uma separação por camadas:
+```powershell
+cd Front-end
+npm ci
+npm run dev
+```
 
-```txt
-src/main/kotlin/
-│
-├── controller/
-├── service/
-├── repository/
-├── dto/
-├── model/
-├── security/
-├── config/
-└── utils/
+O Vite apresenta o endereço local no terminal. A API usa a porta 8080 por
+padrão. Dados do H2 em memória são descartados ao encerrar o backend.
+
+## Verificação
+
+```powershell
+cd Kotlin-app
+.\gradlew.bat test
+```
+
+```powershell
+cd Front-end
+npm test
+npm run lint
+npm run build
+```
+
+## Identidade e documentação
+
+- [Símbolo HOVARA](Front-end/public/hovara-mark.svg)
+- [Arquitetura atual](docs/architecture-as-is.md)
+- [Oracle Database](docs/oracle-database.md)
+- [Confirmação por e-mail](docs/confirmacao-email.md)
+- [Versão inicial da arquitetura](docs/architecture-inicial-v1.pdf)
+
+Os documentos históricos preservam referências ao nome Hotel Corinthians.

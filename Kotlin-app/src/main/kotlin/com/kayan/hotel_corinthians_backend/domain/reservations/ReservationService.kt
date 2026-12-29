@@ -11,13 +11,16 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.http.HttpStatus
+import org.springframework.context.ApplicationEventPublisher
+import com.kayan.hotel_corinthians_backend.notifications.ReservationConfirmed
 
 @Service
 class ReservationService(
     private val repository: ReservationRepository,
     private val rooms: RoomRepository,
     private val pricing: PricingService,
-    private val ioTService: SmartRoomIoTService
+    private val ioTService: SmartRoomIoTService,
+    private val events: ApplicationEventPublisher? = null
 ) {
     @Transactional
     fun createReservation(request: ReservationRequest): Reservation {
@@ -32,10 +35,15 @@ class ReservationService(
         val occupied = repository.countOccupiedRooms(request.checkIn, request.checkOut)
         val occupancy = if (totalRooms == 0L) 0.0 else occupied.toDouble() / totalRooms
         val price = pricing.calculateTotal(room, occupancy, request.isNearEvent, request.checkIn, request.checkOut)
-        return repository.save(Reservation(
+        val reservation = repository.save(Reservation(
             roomId = request.roomId, guestName = request.guestName, guestEmail = request.guestEmail,
             checkIn = request.checkIn, checkOut = request.checkOut, finalPrice = price
         ))
+        events?.publishEvent(ReservationConfirmed(
+            reservation.id!!, reservation.guestName, reservation.guestEmail, room.number,
+            reservation.checkIn, reservation.checkOut, reservation.finalPrice
+        ))
+        return reservation
     }
 
     @Transactional

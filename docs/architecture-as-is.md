@@ -13,7 +13,7 @@ Referência do código inicial: `c948a6e`. Descoberta realizada em 27/12/2026.
 | Preços | `PricingService`, `DynamicPricingEngine` | Diárias, tarifa do quarto e adicionais de ocupação e evento. |
 | Pagamentos | pacote `payment` | Operações de registro, consulta e mudança de estado. A integração com reservas exige trabalho adicional. |
 | Outros domínios | hóspedes, eventos, funcionários, relatórios e serviços de quarto | Parte dos controladores é apenas um esqueleto. O serviço de câmbio consulta uma API externa e usa cache de taxas. |
-| Persistência | entidades JPA | H2 e driver MySQL no Gradle. A execução de referência usou H2 em memória. Não existe implementação MongoDB nesta revisão. |
+| Persistência | entidades JPA | H2 para desenvolvimento e JPA para persistência relacional. A execução de referência usou H2 em memória. O destino agora é Oracle Database. |
 | Backend Node | `Arena Bridger` | Projeto separado com arquivos JSON. O frontend atual consome o Spring. |
 | Entrega | `.github/workflows/build.yml` | Build e testes do backend e frontend. Não há implantação Kubernetes nesta revisão. |
 
@@ -44,7 +44,7 @@ Os controladores de funcionários, eventos, usuários e ar-condicionado não dec
 4. Havendo sobreposição, a API responde com conflito. Caso contrário, calcula ocupação no período, diárias e preço.
 5. A reserva é persistida. Cancelamento e saída deixam de contar como reservas ativas.
 
-Reservas adjacentes são permitidas. O teste concorrente executado em H2 é descrito no relatório de desempenho. A garantia em MySQL e MongoDB ainda precisa de testes próprios.
+Reservas adjacentes são permitidas. O teste concorrente executado em H2 é descrito no relatório de desempenho. A garantia no Oracle Database ainda precisa de testes específicos.
 
 ## Gargalos potenciais
 
@@ -56,19 +56,17 @@ Reservas adjacentes são permitidas. O teste concorrente executado em H2 é desc
 
 ## Destino proposto
 
-Load Balancer → réplicas Spring Boot → MongoDB. Prometheus coleta métricas das aplicações e da infraestrutura, Grafana apresenta os indicadores, e HPA ajusta apenas as réplicas stateless do Spring. O MongoDB terá planejamento independente de capacidade, armazenamento, replicação e recuperação.
+Load Balancer → réplicas Spring Boot → Oracle Database. Prometheus coleta métricas das aplicações e da infraestrutura, Grafana apresenta os indicadores, e HPA ajusta apenas as réplicas stateless do Spring. O Oracle terá planejamento independente de capacidade, armazenamento, disponibilidade e recuperação.
 
-### Consistência no MongoDB
+### Consistência no Oracle Database
 
-A migração da aplicação ainda não foi implementada. Um [protótipo em MongoDB](mongo-concurrency.md) validou uma guarda por quarto em um replica set local. Uma opção é manter um documento de guarda por quarto. Na mesma transação, atualizar esse documento antes de consultar sobreposições e gravar a reserva. Escritas concorrentes na guarda do mesmo quarto devem gerar conflito de escrita, com repetição limitada da transação inteira. Todos os caminhos que alteram ocupação devem participar do protocolo. É preciso testar cancelamentos, tentativas repetidas e falhas de confirmação.
+A aplicação usa transações JPA e bloqueio pessimista do quarto. A validação em Oracle ainda está pendente. O teste deve verificar se a busca bloqueante, a consulta de sobreposição e a gravação permanecem na mesma transação e se todas as alterações de ocupação seguem o mesmo protocolo.
 
-Outra opção, se a regra do hotel usar noites discretas, é uma coleção de ocupação com índice único composto por quarto e noite. A reserva e as noites devem ser gravadas na mesma transação. Essa opção exige definir a semântica das datas e estadias de curta duração.
-
-Transações multidocumento exigem replica set ou cluster compatível. Ver [transações](https://www.mongodb.com/docs/manual/core/transactions/), [replicação](https://www.mongodb.com/docs/manual/replication/) e [índices únicos](https://www.mongodb.com/docs/manual/core/index-unique/).
+O ensaio deve cobrir disputas entre instâncias Spring, cancelamento e estadias adjacentes. A capacidade e a disponibilidade do banco serão planejadas independentemente das réplicas da aplicação.
 
 ### Critérios antes de escalar
 
-- Testar múltiplas instâncias Spring contra o mesmo MongoDB.
+- Testar múltiplas instâncias Spring contra o mesmo Oracle Database.
 - Confirmar exatamente uma reserva ativa por quarto e intervalo em disputas repetidas.
 - Medir conflitos, tentativas, p95 e comportamento durante troca de primário.
 - Dimensionar armazenamento e índices a partir de volume e retenção reais.

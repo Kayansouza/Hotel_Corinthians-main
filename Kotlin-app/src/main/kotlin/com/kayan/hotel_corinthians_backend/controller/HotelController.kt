@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*
 class HotelController(private val reservationService: ReservationService) {
     @GetMapping("/boas-vindas")
     @Operation(summary = "Testar API")
-    fun boasVindas() = mapOf("mensagem" to "Bem-vindo ao Hotel Corinthians! Backend online.")
+    fun boasVindas() = mapOf("mensagem" to "Bem-vindo ao HOVARA PMS! Backend online.")
 
     @PostMapping("/reservar")
     @Operation(summary = "Criar reserva")

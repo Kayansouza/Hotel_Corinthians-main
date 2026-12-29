@@ -1,4 +1,4 @@
-name: hotel-corinthians
+name: hovara-pms
 services:
   backend:
     build:

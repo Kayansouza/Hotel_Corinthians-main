@@ -20,4 +20,4 @@ A duração usa a diferença entre as datas de entrada e saída, com mínimo de 
 
 Na pasta `Kotlin-app`, execute o wrapper com `test`. Na pasta `Front-end`, execute `npm run lint` e `npm run build`.
 
-A suíte usa H2 para testar as regras de reserva. A concorrência em MySQL ainda precisa de um teste de integração específico. Bancos existentes precisam de uma migração para a coluna de status das reservas e para a unicidade do número do quarto antes de usar esta versão.
+A suíte usa H2 para testar as regras de reserva. A concorrência no Oracle Database ainda precisa de um teste de integração específico. Bancos existentes precisam de uma migração para a coluna de status das reservas e para a unicidade do número do quarto antes de usar esta versão.

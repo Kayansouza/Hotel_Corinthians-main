@@ -16,4 +16,4 @@ docker compose down
 
 A composição foi validada com `docker compose config`. O JAR foi compilado e seu health check respondeu UP em execução local. A construção e execução das imagens ficaram pendentes porque o daemon Docker não estava ativo na máquina.
 
-A composição ainda não suporta várias réplicas com banco compartilhado. A persistência MongoDB da aplicação e a validação com múltiplas instâncias devem preceder a etapa de balanceamento.
+A composição ainda não suporta várias réplicas com banco compartilhado. A configuração do Oracle Database e a validação com múltiplas instâncias devem preceder a etapa de balanceamento.
