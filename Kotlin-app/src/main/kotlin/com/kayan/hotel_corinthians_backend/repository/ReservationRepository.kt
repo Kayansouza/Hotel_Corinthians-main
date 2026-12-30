@@ -21,4 +21,7 @@ interface ReservationRepository : JpaRepository<Reservation, Long> {
         and r.checkIn < :checkOut and r.checkOut > :checkIn
     """)
     fun countOccupiedRooms(checkIn: LocalDateTime, checkOut: LocalDateTime): Long
+
+    @Query("select r.roomId from Reservation r where r.id = :id")
+    fun findRoomIdById(id: Long): Long?
 }
